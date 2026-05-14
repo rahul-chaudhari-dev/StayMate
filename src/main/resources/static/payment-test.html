@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>StayMate Payment</title>
+
+    <style>
+
+        *{
+            margin:0;
+            padding:0;
+            box-sizing:border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body{
+            height:100vh;
+            display:flex;
+            justify-content:center;
+            align-items:center;
+            background: linear-gradient(
+                    135deg,
+                    #0f172a,
+                    #1e293b,
+                    #334155
+            );
+        }
+
+        .payment-container{
+
+            width:400px;
+            background:white;
+            padding:40px;
+            border-radius:20px;
+            box-shadow:0 10px 30px rgba(0,0,0,0.3);
+            text-align:center;
+        }
+
+        .logo{
+
+            font-size:38px;
+            font-weight:bold;
+            color:#0f172a;
+            margin-bottom:10px;
+        }
+
+        .subtitle{
+            color:#64748b;
+            margin-bottom:30px;
+            font-size:15px;
+        }
+
+        .booking-card{
+
+            background:#f8fafc;
+            border-radius:15px;
+            padding:20px;
+            margin-bottom:25px;
+            text-align:left;
+        }
+
+        .booking-card h3{
+            color:#0f172a;
+            margin-bottom:15px;
+        }
+
+        .booking-info{
+            display:flex;
+            justify-content:space-between;
+            margin-bottom:10px;
+            color:#475569;
+            font-size:14px;
+        }
+
+        .amount{
+
+            font-size:32px;
+            font-weight:bold;
+            color:#16a34a;
+            margin-top:15px;
+            text-align:center;
+        }
+
+        #pay-btn{
+
+            width:100%;
+            padding:15px;
+            border:none;
+            border-radius:12px;
+            background:#2563eb;
+            color:white;
+            font-size:17px;
+            font-weight:bold;
+            cursor:pointer;
+            transition:0.3s;
+        }
+
+        #pay-btn:hover{
+
+            background:#1d4ed8;
+            transform:translateY(-2px);
+        }
+
+        .secure{
+
+            margin-top:20px;
+            font-size:13px;
+            color:#64748b;
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+<div class="payment-container">
+
+    <div class="logo">
+        StayMate
+    </div>
+
+    <div class="subtitle">
+        Secure Hotel Booking Payment
+    </div>
+
+    <div class="booking-card">
+
+        <h3>Booking Summary</h3>
+
+        <div class="booking-info">
+            <span>Booking ID</span>
+            <span></span>
+        </div>
+
+        <div class="booking-info">
+            <span>Payment Method</span>
+            <span>Razorpay</span>
+        </div>
+
+        <div class="booking-info">
+            <span>Status</span>
+            <span>Pending</span>
+        </div>
+
+        <div class="amount">
+            ₹ Payment
+        </div>
+
+    </div>
+
+    <button id="pay-btn">
+        Pay Now
+    </button>
+
+    <div class="secure">
+        🔒 100% Secure Payment Gateway
+    </div>
+
+</div>
+
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+
+<script>
+
+    document.getElementById("pay-btn").onclick = async function () {
+
+        try {
+
+            const paymentResponse = await fetch(
+                "http://localhost:8081/api/v1/booking/50/payment",
+                {
+                    method: "POST",
+
+                    headers: {
+                        Authorization:
+                            "Bearer eyJhbGciOiJIUzUxMiJ9.eyJzdWIiOiIxIiwiZW1haWwiOiJrcmNAMTIzNCIsInJvbGVzIjoiW0dVRVNUXSIsImlhdCI6MTc3ODY3Mzk1MCwiZXhwIjoxNzc4Njc3NTUwfQ.cXpHDeSl4C-fZs1mvYHj4e9dSjK22cgFHu9Ga82ahZ68MTS0ygmNZt2DHkRolaFlqZfGZH_T2WOgJzcwA_Pgfw"
+                    }
+                }
+            );
+
+            const paymentData = await paymentResponse.json();
+
+            console.log(paymentData);
+
+            const options = {
+
+                key: paymentData.data.key,
+
+                amount: paymentData.data.amount,
+
+                currency: paymentData.data.currency,
+
+                name: "StayMate",
+
+                description: "Hotel Booking Payment",
+
+                order_id: paymentData.data.orderId,
+
+                handler: async function (response) {
+
+                    alert("Payment Successful");
+
+                    console.log(response);
+
+                    const verifyResponse = await fetch(
+                        "http://localhost:8081/api/v1/booking/verify",
+                        {
+                            method: "POST",
+
+                            headers: {
+                                "Content-Type": "application/json",
+
+                                Authorization:
+                                    "Bearer eyJhbGciOiJIUzUxMiJ9.eyJzdWIiOiIxIiwiZW1haWwiOiJrcmNAMTIzNCIsInJvbGVzIjoiW0dVRVNUXSIsImlhdCI6MTc3ODY3Mzk1MCwiZXhwIjoxNzc4Njc3NTUwfQ.cXpHDeSl4C-fZs1mvYHj4e9dSjK22cgFHu9Ga82ahZ68MTS0ygmNZt2DHkRolaFlqZfGZH_T2WOgJzcwA_Pgfw"
+                            },
+
+                            body: JSON.stringify({
+
+                                bookingId: 50,
+
+                                razorpay_order_id:
+                                    response.razorpay_order_id,
+
+                                razorpay_payment_id:
+                                    response.razorpay_payment_id,
+
+                                razorpay_signature:
+                                    response.razorpay_signature
+                            })
+                        }
+                    );
+
+                    const verifyData =
+                        await verifyResponse.text();
+
+                    console.log(verifyData);
+
+                    alert("Booking Confirmed");
+                },
+
+                theme: {
+                    color: "#2563eb"
+                }
+            };
+
+            const rzp = new Razorpay(options);
+
+            rzp.open();
+
+        } catch (error) {
+
+            console.error(error);
+
+            alert(error);
+        }
+    };
+
+</script>
+
+</body>
+
+</html>
