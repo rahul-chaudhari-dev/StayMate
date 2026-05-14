@@ -20,6 +20,8 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import static com.java.example.StayMate.util.AppUtils.getCurrentUser;
+
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -38,8 +40,8 @@ public class HotelServiceImpl implements  HotelService{
         hotel.setActive(false);
         hotelRepository.save(hotel);
 
-//        User user = (User) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
-//        hotel.setOwner(user);
+        User user = (User) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+        hotel.setOwner(user);
 
         log.info("Crated a new hotel with id:{}", hotelDto.getId());
 
@@ -55,10 +57,10 @@ public class HotelServiceImpl implements  HotelService{
                 .findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Hotel Not Found With this Id"));
 
-//        User user = (User) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
-//        if(!user.equals(hotel.getOwner())){
-//            throw new UnAuthorizedException("This user does not own this hotel");
-//        }
+        User user = (User) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+        if(!user.equals(hotel.getOwner())){
+            throw new UnAuthorizedException("This user does not own this hotel");
+        }
 
         return modelMapper.map(hotel, HotelDto.class);
 
@@ -72,10 +74,10 @@ public class HotelServiceImpl implements  HotelService{
                 .findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Hotel with Id Not Found"));
 
-//        User user = (User) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
-//        if(!user.equals(hotel.getOwner())){
-//            throw new UnAuthorizedException("This user does not own this hotel");
-//        }
+        User user = (User) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+        if(!user.equals(hotel.getOwner())){
+            throw new UnAuthorizedException("This user does not own this hotel");
+        }
 
         modelMapper.map(hotelDto, hotel);
         hotel.setId(id);
@@ -108,10 +110,10 @@ public class HotelServiceImpl implements  HotelService{
             Hotel hotel = hotelRepository.findById(id)
                     .orElseThrow(() -> new ResourceNotFoundException("Hotel not found"));
 
-//            User user = (User) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
-//            if(!user.equals(hotel.getOwner())){
-//                throw new UnAuthorizedException("This user does not own this hotel");
-//            }
+            User user = (User) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+            if(!user.equals(hotel.getOwner())){
+                throw new UnAuthorizedException("This user does not own this hotel");
+            }
 
             for (Room room : hotel.getRooms()) {
                 inventoryService.deleteAllInventories(room);
@@ -133,10 +135,10 @@ public class HotelServiceImpl implements  HotelService{
                 .findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Hotel with Id Not Found"));
 
-//        User user = (User) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
-//        if(!user.equals(hotel.getOwner())){
-//            throw new UnAuthorizedException("This user does not own this hotel");
-//        }
+        User user = (User) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+        if(!user.equals(hotel.getOwner())){
+            throw new UnAuthorizedException("This user does not own this hotel");
+        }
 
         hotel.setActive(true);
 
@@ -164,6 +166,17 @@ public class HotelServiceImpl implements  HotelService{
 
         return new HotelInfoDto(modelMapper.map(hotel, HotelDto.class),rooms);
     }
+
+    @Override
+    public List<HotelDto> getAllHotels() {
+        User user = getCurrentUser();
+        List<Hotel> hotels = hotelRepository.findByOwner(user);
+        return hotels.stream()
+                .map(hotel -> modelMapper.map(hotel, HotelDto.class))
+                .collect(Collectors.toList());
+    }
+
+
 
 
 }

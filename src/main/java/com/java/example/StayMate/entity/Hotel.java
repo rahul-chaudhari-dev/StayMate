@@ -40,7 +40,7 @@ public class Hotel {
     @Column(nullable = false)
     private boolean active;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = true)
+    @ManyToOne(fetch = FetchType.EAGER, optional = true)
     @JoinColumn(name = "owner_id", nullable = true)
     private User owner;
 

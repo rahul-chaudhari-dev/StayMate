@@ -38,8 +38,8 @@ public class WebSecurityConfig {
                 .sessionManagement(sessionConfig -> sessionConfig.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
                 .authorizeHttpRequests(auth -> auth
-                         .requestMatchers("/admin/**").hasRole("HOTEL_MANAGER")
-                         .requestMatchers("/booking/**").authenticated()
+                         .requestMatchers("/api/v1/admin/**").hasRole("HOTEL_MANAGER")
+                         .requestMatchers("/api/v1/booking/**").authenticated()
                          .anyRequest().permitAll()
                 )
                 .exceptionHandling(exhandlingConfig ->exhandlingConfig.accessDeniedHandler(accessDeniedHandler()));

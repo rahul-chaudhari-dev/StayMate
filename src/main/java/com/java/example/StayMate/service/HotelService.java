@@ -4,6 +4,8 @@ import com.java.example.StayMate.dto.HotelDto;
 import com.java.example.StayMate.dto.HotelInfoDto;
 import com.java.example.StayMate.entity.Hotel;
 
+import java.util.List;
+
 public interface HotelService {
 
     HotelDto createNewHotel(HotelDto hotelDto);
@@ -17,4 +19,6 @@ public interface HotelService {
     void activateHotel(Long id);
 
     HotelInfoDto getHotelInfoById(Long hotelId);
+
+    List<HotelDto> getAllHotels();
 }

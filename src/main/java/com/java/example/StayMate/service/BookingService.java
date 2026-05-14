@@ -1,10 +1,9 @@
 package com.java.example.StayMate.service;
 
-import com.java.example.StayMate.dto.BookingDto;
-import com.java.example.StayMate.dto.BookingRequest;
-import com.java.example.StayMate.dto.GuestDto;
-import com.java.example.StayMate.dto.PaymentVerificationRequestDto;
+import com.java.example.StayMate.dto.*;
 
+import java.nio.file.AccessDeniedException;
+import java.time.LocalDate;
 import java.util.Map;
 
 import java.util.List;
@@ -21,4 +20,11 @@ public interface BookingService {
     void verifyPayment(PaymentVerificationRequestDto request);
 
     Void cancelBooking(Long bookingId);
+
+    List<BookingDto> getAllBookingsByHotelId(Long hotelId);
+
+    HotelReportDto getHotelReportById(Long hotelId, LocalDate startDate, LocalDate endDate);
+
+    List<BookingDto> getMyBookings();
+
 }

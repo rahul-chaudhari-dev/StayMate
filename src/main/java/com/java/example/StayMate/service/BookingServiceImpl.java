@@ -1,9 +1,6 @@
 package com.java.example.StayMate.service;
 
-import com.java.example.StayMate.dto.BookingDto;
-import com.java.example.StayMate.dto.BookingRequest;
-import com.java.example.StayMate.dto.GuestDto;
-import com.java.example.StayMate.dto.PaymentVerificationRequestDto;
+import com.java.example.StayMate.dto.*;
 import com.java.example.StayMate.entity.*;
 import com.java.example.StayMate.entity.enums.BookingStatus;
 import com.java.example.StayMate.entity.enums.PaymentStatus;
@@ -19,14 +16,21 @@ import lombok.extern.slf4j.XSlf4j;
 import org.json.JSONObject;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
+
+import static com.java.example.StayMate.util.AppUtils.getCurrentUser;
 
 @Service
 @Slf4j
@@ -308,14 +312,65 @@ public class BookingServiceImpl implements BookingService{
         return null;
     }
 
+    @Override
+    public List<BookingDto> getAllBookingsByHotelId(Long hotelId) throws AccessDeniedException {
+
+        Hotel hotel = hotelRepository.findById(hotelId).orElseThrow(() -> new ResourceNotFoundException(("Hotel Not found with given id")));
+
+        User user = getCurrentUser();
+        if(!user.equals(hotel.getOwner())) throw new AccessDeniedException("You are not the owner of this hotel");
+
+        List<Booking> bookings = bookingRepository.findByHotel(hotel);
+        return bookings.stream()
+                .map(booking -> modelMapper.map(booking,BookingDto.class))
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public HotelReportDto getHotelReportById(Long hotelId, LocalDate startDate, LocalDate endDate) {
+
+        Hotel hotel = hotelRepository.findById(hotelId).orElseThrow(() -> new ResourceNotFoundException(("Hotel Not found with given id")));
+
+        User user = getCurrentUser();
+        if(!user.equals(hotel.getOwner())) throw new AccessDeniedException("You are not the owner of this hotel");
+
+        LocalDateTime startDatetime  = startDate.atStartOfDay();
+        LocalDateTime endDatetime = endDate.atTime(LocalTime.MAX);
+
+        List<Booking> bookings = bookingRepository.findByHotelAndCreatedAtBetween(hotel,startDatetime,endDatetime);
+
+        Long totalConfirmBookings = bookings.stream()
+                .filter(booking -> booking.getBookingStatus() == BookingStatus.CONFIRMED)
+                .count();
+
+        BigDecimal totalRevenue = bookings.stream()
+                .filter(booking -> booking.getBookingStatus() == BookingStatus.CONFIRMED)
+                .map(Booking::getAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        BigDecimal avgRevenue = totalConfirmBookings == 0 ? BigDecimal.ZERO :
+                totalRevenue.divide(BigDecimal.valueOf(totalConfirmBookings), RoundingMode.HALF_UP);
+
+        return new HotelReportDto(totalConfirmBookings, totalRevenue, avgRevenue);
+
+    }
+
+    @Override
+    public List<BookingDto> getMyBookings() {
+
+        User user = getCurrentUser();
+
+        return bookingRepository.findByUser(user).stream()
+                .map(booking -> modelMapper.map(booking, BookingDto.class))
+                .collect(Collectors.toList());
+
+    }
+
 
     public boolean hasBooingExpired(Booking booking){
         return booking.getCreatedAt().plusMinutes(10).isBefore(LocalDateTime.now());
     }
 
-    public User getCurrentUser(){
-       return (User) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
-    }
 
 
 }

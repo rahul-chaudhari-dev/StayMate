@@ -36,8 +36,16 @@ public class RoomAdminController {
     public ResponseEntity<RoomDto> deleteRoomById(@PathVariable Long hotelId, @PathVariable Long roomId){
        roomService.deleteRoomById(roomId);
        return ResponseEntity.noContent().build();
-
     }
+
+    @PutMapping("/{roomId}")
+    public ResponseEntity<RoomDto> updateRoom(@PathVariable Long hotelId, @PathVariable Long roomId, @RequestBody RoomDto roomDto){
+        return ResponseEntity.ok(roomService.updateRoomById(hotelId,roomId,roomDto));
+    }
+
+
+
+
 
 
 

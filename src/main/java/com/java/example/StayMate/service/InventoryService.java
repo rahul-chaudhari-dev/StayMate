@@ -1,15 +1,14 @@
 package com.java.example.StayMate.service;
 
-import com.java.example.StayMate.dto.HotelDto;
-import com.java.example.StayMate.dto.HotelPriceDto;
-import com.java.example.StayMate.dto.HotelSearchRequest;
+import com.java.example.StayMate.dto.*;
 import com.java.example.StayMate.entity.Room;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
 
-@Service
+import java.util.List;
 
+@Service
 public interface InventoryService {
 
     void intializeRoomForaYear(Room room);
@@ -18,4 +17,8 @@ public interface InventoryService {
 
 
     Page<HotelPriceDto> searchHotel(HotelSearchRequest hotelSearchRequest);
+
+    List<InventoryDto> getAllInventoryOfRoom(Long roomId);
+
+    void updateInventory(Long roomId, UpdateInventoryRequestDto updateInventoryRequestDto);
 }

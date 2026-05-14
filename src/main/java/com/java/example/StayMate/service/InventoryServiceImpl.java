@@ -1,13 +1,15 @@
 package com.java.example.StayMate.service;
 
-import com.java.example.StayMate.dto.HotelDto;
-import com.java.example.StayMate.dto.HotelPriceDto;
-import com.java.example.StayMate.dto.HotelSearchRequest;
+import com.java.example.StayMate.dto.*;
 import com.java.example.StayMate.entity.Hotel;
 import com.java.example.StayMate.entity.Inventory;
 import com.java.example.StayMate.entity.Room;
+import com.java.example.StayMate.entity.User;
+import com.java.example.StayMate.exception.ResourceNotFoundException;
+import com.java.example.StayMate.exception.UnAuthorizedException;
 import com.java.example.StayMate.repository.HotelMinPriceRepository;
 import com.java.example.StayMate.repository.InventoryRepository;
+import com.java.example.StayMate.repository.RoomRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -20,6 +22,10 @@ import org.springframework.stereotype.Service;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
+import java.util.stream.Collectors;
+
+import static com.java.example.StayMate.util.AppUtils.getCurrentUser;
 
 @Service
 @RequiredArgsConstructor
@@ -29,6 +35,7 @@ public class InventoryServiceImpl implements InventoryService {
     private final InventoryRepository inventoryRepository;
     private final ModelMapper modelMapper;
     private final HotelMinPriceRepository hotelMinPriceRepository;
+    private final RoomRepository roomRepository;
 
     @Override
     @Transactional
@@ -76,5 +83,40 @@ public class InventoryServiceImpl implements InventoryService {
 
 
         return hotelPage;
+    }
+
+    @Override
+    public List<InventoryDto> getAllInventoryOfRoom(Long roomId) {
+
+        Room room = roomRepository.findById(roomId).orElseThrow(() -> new ResourceNotFoundException("Room Not Found"));
+
+        User user = getCurrentUser();
+        if(!user.equals(room.getHotel().getOwner())){
+            throw new UnAuthorizedException("This user does not own this hotel");
+        }
+
+        return inventoryRepository.findByRoomOrderByDate(room)
+                .stream()
+                .map((element) -> modelMapper.map(element, InventoryDto.class))
+                .collect(Collectors.toList());
+
+    }
+
+    @Override
+    @Transactional
+    public void updateInventory(Long roomId, UpdateInventoryRequestDto updateInventoryRequestDto) {
+
+        Room room = roomRepository.findById(roomId).orElseThrow(() -> new ResourceNotFoundException("Room Not Found"));
+
+        User user = getCurrentUser();
+        if(!user.equals(room.getHotel().getOwner())){
+            throw new UnAuthorizedException("This user does not own this hotel");
+        }
+
+        inventoryRepository.updateInventoryAndLockBeforeUpdate(roomId, updateInventoryRequestDto.getStartDate(),updateInventoryRequestDto.getEndDate());
+        inventoryRepository.updateInventory(roomId, updateInventoryRequestDto.getStartDate(),updateInventoryRequestDto.getEndDate(),updateInventoryRequestDto.isClosed(),updateInventoryRequestDto.getSurgeFactor());
+
+
+
     }
 }

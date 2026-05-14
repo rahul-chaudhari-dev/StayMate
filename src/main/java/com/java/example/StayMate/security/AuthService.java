@@ -59,6 +59,7 @@ public class AuthService {
 
         User user = (User) authentication.getPrincipal();
 
+        System.out.println(user.getAuthorities());
         String accessToken =  jwtService.generateAccessToken(user);
         String refreshToken = jwtService.generateRefreshToken(user);
 
